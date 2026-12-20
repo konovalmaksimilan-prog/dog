@@ -21,13 +21,13 @@ bool init();
 uintptr_t addr(Sig s);
 inline bool ok(Sig s) { return addr(s) != 0; }
 
-// CCSGOInput vtable slots (verified: [5] = CreateMove, [6] = move-crc builder, [25] = the hooked command stage).
+// CCSGOInput vtable slots (verified in the parent tree: [5] = CreateMove, [6] = move-crc builder, [25] = the hooked command stage).
 constexpr int kVtSlotCreateMove = 5;
 constexpr int kVtSlotCrc = 6;
 constexpr int kVtSlotCmdStage = 25;
 
-void** cmd_stage_slot();            // &vtable[25], null until init() succeeded
-// &vtable[index] of CCSGOInput, null until init() succeeded. [8] is ValidateInput, which copies the command's angles to the camera.
+void** cmd_stage_slot(); // &vtable[25], null until init() succeeded
+// &vtable[index] of CCSGOInput, null until init() succeeded.
 void** input_slot(int index);
 void refresh_move_crc(void* input, void* cmd); // calls vtable[6](input, cmd)
 
@@ -42,7 +42,7 @@ uintptr_t local_pawn(int slot);
 void* subtick_alloc(void* arena);
 void repeated_add(void* field, void* element);
 
-// CGlobalVarsBase::m_nTickCount, or -1.
+// CGlobalVarsBase::m_nTickCount, or -1. The +0x44 slot is the one the GlobalVars signature's readers use in this tree.
 int tick_count();
 
 struct TraceOut {
@@ -55,23 +55,10 @@ struct TraceOut {
     bool started = false;
 };
 
-// The game time in seconds (CGlobalVarsBase +0x30; the tick count / 64 when that field does not agree with it), or -1.
-float cur_time();
-
-// Turns the camera (CCSGOInput's own view angles, what the mouse moves). False when the setter was not found.
-bool set_view_angles(void* input, const Vec3& angles);
-// The camera's own view angles (what the mouse moves, without any punch). False when the getter or the input object was not found.
-bool view_angles(Vec3& out);
-
 bool trace_available();
 
 // Sweep the player hull from start to end with the same filter/mask the movement code uses.
 // `pawn` is the local C_CSPlayerPawn, `ms` its CCSPlayer_MovementServices.
 bool trace_hull(uintptr_t pawn, uintptr_t ms, const Vec3& start, const Vec3& end, const Vec3& mins, const Vec3& maxs, TraceOut& out);
-
-// A line traced the way a shot sees the world (the game's TraceShape, mask 0x1C3003: no player clips), `skip` left out. False when the
-// trace could not be made (its signatures missing).
-bool shot_trace_available();
-bool trace_shot(uintptr_t skip, const Vec3& start, const Vec3& end, TraceOut& out);
 
 } // namespace game
