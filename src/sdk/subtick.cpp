@@ -59,38 +59,6 @@ uint8_t* BaseCmd::subtick(int i) const {
     return *reinterpret_cast<uint8_t**>(rep + 8 + 8 * static_cast<size_t>(i));
 }
 
-bool subtick_add_button(const BaseCmd& base, uint64_t button, bool pressed, float when) {
-    if (!base.valid())
-        return false;
-    uint8_t* msg = acquire(base);
-    if (!msg)
-        return false;
-    *reinterpret_cast<uint64_t*>(msg + kStepButton) = button;
-    *reinterpret_cast<uint8_t*>(msg + kStepPressed) = pressed ? 1 : 0;
-    step_when(msg) = clampf(when, 0.f, 0.9999f);
-    step_bits(msg) |= kStepHasButton | kStepHasPressed | kStepHasWhen;
-    return true;
-}
-
-bool subtick_add_analog(const BaseCmd& base, float when, float d_forward, float d_left) {
-    if (!base.valid())
-        return false;
-    uint8_t* msg = acquire(base);
-    if (!msg)
-        return false;
-    step_when(msg) = clampf(when, 0.f, 0.9999f);
-    step_bits(msg) |= kStepHasWhen;
-    if (d_forward != 0.f) {
-        *reinterpret_cast<float*>(msg + kStepFwdDelta) = d_forward;
-        step_bits(msg) |= kStepHasFwd;
-    }
-    if (d_left != 0.f) {
-        *reinterpret_cast<float*>(msg + kStepLeftDelta) = d_left;
-        step_bits(msg) |= kStepHasLeft;
-    }
-    return true;
-}
-
 bool subtick_replace(const BaseCmd& base, const StepSpec* specs, size_t count) {
     if (!base.valid() || (count != 0 && !specs))
         return false;
@@ -171,84 +139,6 @@ bool subtick_replace(const BaseCmd& base, const StepSpec* specs, size_t count) {
     return true;
 }
 
-bool subtick_append_turns(const BaseCmd& base, const float* when, const float* yaw, size_t count, const float* pitch) {
-    if (!base.valid() || (count != 0 && (!when || !yaw)) || count > 512)
-        return false;
-    Field f{base.raw() + kBaseSubtick};
-    const int n = f.size();
-    if (n < 0 || n > 512)
-        return false;
-    for (size_t i = 0; i < count; ++i)
-        if (!std::isfinite(when[i]) || !std::isfinite(yaw[i]) || (pitch && !std::isfinite(pitch[i])))
-            return false;
-
-    std::vector<uint8_t*> fresh;
-    for (size_t i = 0; i < count; ++i) {
-        uint8_t* e = acquire(base);
-        if (!e) {
-            f.size() = n; // give back what we took; the existing steps are untouched
-            return false;
-        }
-        fresh.push_back(e);
-    }
-    if (f.size() != n + static_cast<int>(count)) {
-        f.size() = n;
-        return false;
-    }
-    for (size_t i = 0; i < count; ++i) {
-        uint8_t* msg = fresh[i];
-        *reinterpret_cast<uint64_t*>(msg + kStepButton) = 0;
-        *reinterpret_cast<uint8_t*>(msg + kStepPressed) = 0;
-        step_when(msg) = clampf(when[i], 0.f, 1.f);
-        *reinterpret_cast<float*>(msg + kStepFwdDelta) = 0.f;
-        *reinterpret_cast<float*>(msg + kStepLeftDelta) = 0.f;
-        *reinterpret_cast<float*>(msg + kStepPitchDelta) = pitch ? pitch[i] : 0.f;
-        *reinterpret_cast<float*>(msg + kStepYawDelta) = yaw[i];
-        step_bits(msg) |= kStepHasButton | kStepHasPressed | kStepHasWhen | kStepHasFwd | kStepHasLeft | kStepHasPitch | kStepHasYaw;
-    }
-    return true;
-}
-
-void subtick_strip_analog(const BaseCmd& base) {
-    if (!base.valid())
-        return;
-    const int n = base.subtick_count();
-    for (int i = 0; i < n; ++i) {
-        uint8_t* msg = base.subtick(i);
-        if (!msg)
-            continue;
-        step_bits(msg) &= ~(kStepHasFwd | kStepHasLeft);
-        *reinterpret_cast<float*>(msg + kStepFwdDelta) = 0.f;
-        *reinterpret_cast<float*>(msg + kStepLeftDelta) = 0.f;
-    }
-}
-
-void subtick_strip_yaw(const BaseCmd& base) {
-    if (!base.valid())
-        return;
-    const int n = base.subtick_count();
-    for (int i = 0; i < n; ++i) {
-        uint8_t* msg = base.subtick(i);
-        if (!msg)
-            continue;
-        step_bits(msg) &= ~kStepHasYaw;
-        *reinterpret_cast<float*>(msg + kStepYawDelta) = 0.f;
-    }
-}
-
-void subtick_strip_pitch(const BaseCmd& base) {
-    if (!base.valid())
-        return;
-    const int n = base.subtick_count();
-    for (int i = 0; i < n; ++i) {
-        uint8_t* msg = base.subtick(i);
-        if (!msg)
-            continue;
-        step_bits(msg) &= ~kStepHasPitch;
-        *reinterpret_cast<float*>(msg + kStepPitchDelta) = 0.f;
-    }
-}
-
 void subtick_sort(const BaseCmd& base) {
     if (!base.valid())
         return;
@@ -259,23 +149,6 @@ void subtick_sort(const BaseCmd& base) {
         return;
     auto** elems = reinterpret_cast<uint8_t**>(rep + 8);
     std::stable_sort(elems, elems + n, [](uint8_t* a, uint8_t* b) { return when_of(a) < when_of(b); });
-}
-
-void override_move(const BaseCmd& base, float forward, float left, float last_fwd, float last_left) {
-    if (!base.valid())
-        return;
-    forward = clampf(forward, -1.f, 1.f);
-    left = clampf(left, -1.f, 1.f);
-    base.set_forward(forward);
-    base.set_left(left);
-
-    // The deltas must sum to (new - previous), otherwise the server integrates a different move than the one in the
-    // command header.
-    subtick_strip_analog(base);
-    const float df = forward - last_fwd;
-    const float dl = left - last_left;
-    if (df != 0.f || dl != 0.f)
-        subtick_add_analog(base, 0.f, df, dl);
 }
 
 } // namespace sdk
