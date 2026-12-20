@@ -1,7 +1,6 @@
-// CS2 movement assistant - entry point.
+// CS2: inventory changer + subtick bhop.
 //
-// Loads into cs2.exe, resolves everything from the installed game build (signatures + schema), hooks the command stage
-// of CCSGOInput and the swap chain, and unloads cleanly from the menu.
+// Loads into cs2.exe, resolves the signatures this cut still uses, hooks CCSGOInput's command stage and the swap chain.
 #include "config.hpp"
 #include "core/hooks.hpp"
 #include "core/log.hpp"
@@ -10,19 +9,10 @@
 #include "features/cmd_hook.hpp"
 #include "input.hpp"
 #include "inventory/inventory.hpp"
-#include "preview/preview.hpp"
 #include "sdk/cvars.hpp"
 #include "sdk/game.hpp"
 #include "sdk/schema.hpp"
-#include "visuals/visuals.hpp"
 #include "ui/overlay.hpp"
-#include "lua/lua_api.hpp"
-#include "ui/namechanger.hpp"
-#include "sdk/game_events.hpp"
-#include "features/hitfx.hpp"
-#include "ui/radio_button.hpp"
-#include "vesta/vesta_bridge.hpp"
-#include "ui/clantag.hpp"
 
 #include <Windows.h>
 
@@ -36,14 +26,13 @@ bool startup() {
         LOGE("client.dll never loaded - is this cs2.exe?");
         return false;
     }
-    // The renderer and input system come up around the same time; give them a moment.
     mem::Module tmp;
     mem::wait_module("engine2.dll", tmp, 30000);
     mem::wait_module("inputsystem.dll", tmp, 30000);
     mem::wait_module("tier0.dll", tmp, 30000);
     Sleep(1500);
 
-    cfg::init_configs(); // the named configs: which one is in use (the old config.txt becomes "default" the first time)
+    cfg::init_configs();
     cfg::load();
 
     if (!game::init()) {
@@ -57,21 +46,15 @@ bool startup() {
         return false;
     if (!cmdhook::install())
         return false;
-    game_events::init(); // the game's events for the Lua scripts (optional: logged when it fails)
-    hitfx::init();       // kill effects and hit sounds listen to them
 
     if (!overlay::init())
-        LOGW("overlay unavailable (movement still works; use config.txt for settings)");
-    luaapi::init(); // the scripts marked "load on start"
-    if (!preview::init())
-        LOGW("agent preview unavailable (the ESP still works; the visuals tab says why)");
-    vesta_port::start(); // the aim tab: vesta's aimbot / triggerbot (logged when it cannot start; the rest runs without it)
+        LOGW("overlay unavailable (bhop still runs; edit the config for the bind)");
     return true;
 }
 
 DWORD WINAPI worker(LPVOID) {
     logger::init();
-    LOGI("---- CS2 movement loading (pid %lu) ----", GetCurrentProcessId());
+    LOGI("---- CS2 bhop + inventory loading (pid %lu) ----", GetCurrentProcessId());
 
     bool running = false;
     __try {
@@ -83,11 +66,10 @@ DWORD WINAPI worker(LPVOID) {
 
     if (running) {
         LOGI("running. Menu key: %s", input::key_name(cfg::get().menu_key));
-        // the panic key: a press of it (not the one that bound it: armed once it has been up)
         int panic_key = cfg::get().unload_key;
         bool panic_armed = false;
         while (!overlay::unload_requested()) {
-            watchdog::check(GetTickCount64()); // a game thread stuck in our code shows in the log
+            watchdog::check(GetTickCount64());
             const int key = cfg::get().unload_key;
             if (key != panic_key) {
                 panic_key = key;
@@ -103,16 +85,8 @@ DWORD WINAPI worker(LPVOID) {
     }
 
     LOGI("unloading");
-    vesta_port::stop(); // its workers first: they read the game and press buttons
-    // First: the visuals preview takes its panel out of the game (on the main thread, still hooked), then the
-    // inventory changer takes its items out and tells the skin changer to stand down. Both need the overlay's
-    // frame still running, so they go before either is torn down.
-    preview::shutdown();
+    // The inventory changer takes its items out while the overlay frame is still running.
     inv::shutdown();
-    ui::radio_button::shutdown(); // takes its button out of CS2's main menu (on the main thread, still hooked)
-    ui::namechanger::shutdown();  // your own name back (clan tag, kept name; on the main thread, still hooked), then the setinfo byte
-    luaapi::shutdown();           // the scripts' unload callbacks, while the hooks are still in
-    visuals::shutdown(); // the weather effect leaves the game on the game thread's next tick, so the command hook must still be in
     overlay::begin_shutdown();
     hooks::shutdown();
     overlay::shutdown();
