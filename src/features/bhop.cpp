@@ -74,7 +74,7 @@ void run_bhop_with(Ctx& c, const BhopTrace& trace) {
     frame.movement_allowed = !input::menu_open();
     frame.grounded = c.s.on_ground;
     frame.falling = vel.z < 0.f;
-    frame.jump_owned_elsewhere = c.jumpbug_active || c.edgebug_active || c.edgebug_owns_jump;
+    frame.jump_owned_elsewhere = false;
     frame.penalty = e.jump_spam_penalty;
     frame.actual_press = recorded(c.s.jump_press_tick, c.s.jump_press_frac, tick, "jump press");
     frame.landed = recorded(c.s.landed_tick, c.s.landed_frac, tick, "landing");
