@@ -5,24 +5,11 @@
 #include "../core/log.hpp"
 #include "../core/memory.hpp"
 #include "../core/watchdog.hpp"
-#include "../features/spectate.hpp"
 #include "../input.hpp"
 #include "../inventory/inventory.hpp"
-#include "../visuals/removals.hpp"
-#include "../visuals/visuals.hpp"
-#include "../lua/lua_api.hpp"
-#include "chat.hpp"
-#include "namechanger.hpp"
-#include "autoaccept.hpp"
-#include "clantag.hpp"
-#include "../features/hitfx.hpp"
 #include "clipboard.hpp"
 #include "dx11_backend.hpp"
-#include "discord.hpp"
 #include "icons.hpp"
-#include "media.hpp"
-#include "radio.hpp"
-#include "radio_button.hpp"
 #include "menu.hpp"
 #include "skin.hpp"
 
@@ -131,21 +118,6 @@ LRESULT CALLBACK hk_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp);
         if (is_blocked_message(msg))
             return 0;
-    } else if (ImGui::GetCurrentContext()) {
-        // The game's own cursor is out (its main menu, the Escape menu): a left click on the media player goes to it, not to the game,
-        // and so does that button's release (only that one: the backend releases the mouse capture on it).
-        static bool pressed_on_player = false;
-        if ((msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) && input::game_cursor() &&
-            ui::media_player_at(static_cast<int>(static_cast<short>(LOWORD(lp)) * g_mouse_sx), static_cast<int>(static_cast<short>(HIWORD(lp)) * g_mouse_sy))) {
-            pressed_on_player = true;
-            ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp);
-            return 0;
-        }
-        if (msg == WM_LBUTTONUP && pressed_on_player) {
-            pressed_on_player = false;
-            ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp);
-            return 0;
-        }
     }
     return CallWindowProcW(g_wndproc, hwnd, msg, wp, lp);
 }
@@ -210,13 +182,6 @@ void render_frame(IDXGISwapChain* sc) {
             inv::start();
         }
         inv::tick_render();
-        watchdog::stage(watchdog::kRender, "world options");
-        visuals::tick(); // world options: installs the rendering hooks the first time one is on
-        watchdog::stage(watchdog::kRender, "unlock spectating");
-        spectate::tick();   // unlock spectating and the camera options: their hooks, the first time one is on
-        watchdog::stage(watchdog::kRender, "removals");
-        removals::tick();   // removals: their hooks the first time, their convars
-        watchdog::stage(watchdog::kRender, "csgo hud");
     }
 
     watchdog::stage(watchdog::kRender, "menu fonts");
@@ -257,25 +222,7 @@ void render_frame(IDXGISwapChain* sc) {
         else
             io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
     }
-    watchdog::stage(watchdog::kRender, "radio button");
-    ui::radio_button::tick(); // the radio's button in CS2's main menu
-    ui::chat::tick();         // the edge bug chat lines
-    ui::namechanger::tick();  // the kept name and the clan tag (the setinfo hook), console commands for the main thread
-    ui::autoaccept::tick();   // the auto accept's main-thread callback
-    hitfx::tick();            // the edge bug sound, the hit sounds' volume put back
-    if (ui::radio_button::take_click()) {
-        ui::show_radio_page();
-        if (!g_open.load())
-            set_menu_open(true);
-    }
-    watchdog::stage(watchdog::kRender, "discord rich presence");
-    ui::discord_tick();
-    watchdog::stage(watchdog::kRender, "hud and watermark");
-    // the game's own cursor out (not in relative mouse mode) while our menu is closed and the game has focus
     input::set_game_cursor(!g_open.load() && g_input_system && GetForegroundWindow() == g_hwnd && !call_get_relative(g_input_system));
-    ui::draw_hud();
-    watchdog::stage(watchdog::kRender, "lua paint");
-    luaapi::on_paint();
     watchdog::stage(watchdog::kRender, "menu");
     if (g_open.load()) {
         bool open = true;
@@ -283,8 +230,6 @@ void render_frame(IDXGISwapChain* sc) {
             g_unload = true;
         if (!open)
             set_menu_open(false);
-        watchdog::stage(watchdog::kRender, "lua menu");
-        luaapi::on_menu(); // the scripts' imgui windows, over the menu
     }
     watchdog::stage(watchdog::kRender, "config autosave");
     cfg::autosave(GetTickCount64()); // the config in use, a second after the settings stopped changing
@@ -396,10 +341,6 @@ void begin_shutdown() {
 void shutdown() {
     g_wndproc = nullptr;
     if (g_ready) {
-        ui::media::shutdown(); // the media player's helper thread (it hands the icons its covers)
-        ui::radio::shutdown(); // the stream stops, its helper threads end
-        ui::discord::shutdown(); // clears the rich presence, stops its helper thread
-        removals::shutdown();    // the convars as they were
         ui::icons::shutdown(); // its helper thread and textures, before the device goes
         dx11::shutdown();
         ImGui_ImplWin32_Shutdown();
