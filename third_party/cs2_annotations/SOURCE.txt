@@ -1,0 +1,2 @@
+f6b2b17dac00f8167e7226b7029f1f4c0f4ceabe Wed Mar 4 00:50:16 2026 +0100
+https://github.com/ReneRebsdorf/CS2-annotations (local/<map>/<map>.txt, MIT; packed by tools/make_nade_data.py)

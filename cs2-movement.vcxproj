@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="UC|x64">
+      <Configuration>UC</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>cs2movement</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>cs2-movement</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release' Or '$(Configuration)'=='UC'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)bin\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)obj\$(Configuration)\</IntDir>
+    <TargetName>cs2-movement</TargetName>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <SDLCheck>true</SDLCheck>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ExceptionHandling>Async</ExceptionHandling>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_WINDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third_party\imgui;$(ProjectDir)third_party\minhook\include;$(ProjectDir)third_party\vesta\src;$(ProjectDir)third_party\vesta;$(ProjectDir)third_party\vesta\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- static CRT: the DLL runs inside the game process and must not depend on a redistributable being present -->
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Release' Or '$(Configuration)'=='UC'">MultiThreaded</RuntimeLibrary>
+      <DisableSpecificWarnings>4244;4267;4305;4996;4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <!-- a manual-mapped DLL has no TLS: the default (thread-safe) function statics read a TLS epoch and are seen as already built,
+           so they stay empty. Plain guarded statics instead. -->
+      <AdditionalOptions>/Zc:threadSafeInit- %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <!-- store only "cs2-movement.pdb" in the DLL, not the full build path -->
+      <AdditionalOptions>/PDBALTPATH:%_PDB% %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;dxguid.lib;user32.lib;ole32.lib;windowscodecs.lib;windowsapp.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release' Or '$(Configuration)'=='UC'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <!-- the per-function security checks (/sdl) cost time in every hook; the game is not ours to protect -->
+      <SDLCheck>false</SDLCheck>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <!-- UC: the Release build without the discord invite (settings tab) -->
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='UC'">
+    <ClCompile>
+      <PreprocessorDefinitions>DOLIPRANE_UC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\config.cpp" />
+    <ClCompile Include="src\input.cpp" />
+    <ClCompile Include="src\core\log.cpp" />
+    <ClCompile Include="src\core\watchdog.cpp" />
+    <ClCompile Include="src\core\memory.cpp" />
+    <ClCompile Include="src\core\hooks.cpp" />
+    <ClCompile Include="src\sdk\entities.cpp" />
+    <ClCompile Include="src\sdk\game.cpp" />
+    <ClCompile Include="src\sdk\schema.cpp" />
+    <ClCompile Include="src\sdk\cvars.cpp" />
+    <ClCompile Include="src\sdk\game_events.cpp" />
+    <ClCompile Include="src\sdk\subtick.cpp" />
+    <ClCompile Include="src\features\state.cpp" />
+    <ClCompile Include="src\features\movement.cpp" />
+    <ClCompile Include="src\features\jump_styles.cpp" />
+    <ClCompile Include="src\features\quickstop.cpp" />
+    <ClCompile Include="src\features\moonwalk.cpp" />
+    <ClCompile Include="src\features\aim.cpp" />
+    <ClCompile Include="src\features\legitbot.cpp" />
+    <ClCompile Include="src\features\graph.cpp" />
+    <ClCompile Include="src\features\edge.cpp" />
+    <ClCompile Include="src\features\jumpbug.cpp" />
+    <ClCompile Include="src\features\bhop.cpp" />
+    <ClCompile Include="src\features\autostrafe.cpp" />
+    <ClCompile Include="src\features\edgebug.cpp" />
+    <ClCompile Include="src\features\strafe_one.cpp" />
+    <ClCompile Include="src\features\hitfx.cpp" />
+    <ClCompile Include="src\features\fastladder.cpp" />
+    <ClCompile Include="src\features\pixelsurf.cpp" />
+    <ClCompile Include="src\features\pixelfinder.cpp" />
+    <ClCompile Include="src\features\blockbot.cpp" />
+    <ClCompile Include="src\features\nades.cpp" />
+    <ClCompile Include="src\esp\esp.cpp" />
+    <ClCompile Include="src\esp\esp_draw.cpp" />
+    <ClCompile Include="src\esp\chams.cpp" />
+    <ClCompile Include="src\esp\glow.cpp" />
+    <ClCompile Include="src\ui\hitlog.cpp" />
+    <ClCompile Include="src\visuals\model_changer.cpp" />
+    <ClCompile Include="src\preview\preview.cpp" />
+    <ClCompile Include="src\ui\chat.cpp" />
+    <ClCompile Include="src\ui\namechanger.cpp" />
+    <ClCompile Include="src\ui\autoaccept.cpp" />
+    <ClCompile Include="src\features\cmd_hook.cpp" />
+    <ClCompile Include="src\ui\overlay.cpp" />
+    <ClCompile Include="src\ui\menu.cpp" />
+    <ClCompile Include="src\ui\skin.cpp" />
+    <ClCompile Include="src\ui\hud.cpp" />
+    <ClCompile Include="src\ui\indicators.cpp" />
+    <ClCompile Include="src\ui\dx11_backend.cpp" />
+    <ClCompile Include="src\ui\inventory_page.cpp" />
+    <ClCompile Include="src\ui\world_page.cpp" />
+    <ClCompile Include="src\ui\visuals_page.cpp" />
+    <ClCompile Include="src\ui\icons.cpp" />
+    <ClCompile Include="src\ui\watermark.cpp" />
+    <ClCompile Include="src\ui\media.cpp" />
+    <ClCompile Include="src\ui\discord.cpp" />
+    <ClCompile Include="src\ui\buddy.cpp" />
+    <ClCompile Include="src\ui\clipboard.cpp" />
+    <ClCompile Include="src\ui\radio.cpp" />
+    <ClCompile Include="src\ui\spectators.cpp" />
+    <ClCompile Include="src\ui\intel.cpp" />
+    <ClCompile Include="src\ui\radio_button.cpp" />
+    <ClCompile Include="src\features\spectate.cpp" />
+    <ClCompile Include="src\features\spectate_resolve.cpp" />
+    <ClCompile Include="src\visuals\visuals.cpp" />
+    <ClCompile Include="src\visuals\removals.cpp" />
+    <ClCompile Include="src\visuals\scaleform.cpp" />
+    <ClCompile Include="src\visuals\weapon_models.cpp" />
+    <ClCompile Include="src\ui\clantag.cpp" />
+    <ClCompile Include="src\visuals\resolve.cpp" />
+    <ClCompile Include="src\visuals\skybox.cpp" />
+    <ClCompile Include="src\visuals\weather.cpp" />
+    <ClCompile Include="src\inventory\inventory.cpp" />
+    <ClCompile Include="src\inventory\inventory_hooks.cpp" />
+    <ClCompile Include="src\inventory\pro_presets.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\econ_item_attribute_manager.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\glove_changer.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\item_schema.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\knife_model_changer.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\music_kit_changer.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\randomizer.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\skin_application.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\skinchanger.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\stattrak_tracker.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\skinchanger\weapon_cosmetics.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\features\unboxer\game_inventory.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\interfaces\interfaces.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\utils\memory\patternscan\patternscan.cpp" />
+    <ClCompile Include="src\inventory\ll\chadware2\utils\schema\schema.cpp" />
+    <ClCompile Include="src\inventory\ll\cs2\datatypes\cutlbuffer\cutlbuffer.cpp" />
+    <ClCompile Include="src\inventory\ll\cs2\datatypes\schema\ISchemaClass\ISchemaClass.cpp" />
+    <ClCompile Include="third_party\imgui\imgui.cpp" />
+    <ClCompile Include="third_party\imgui\imgui_draw.cpp" />
+    <ClCompile Include="third_party\imgui\imgui_tables.cpp" />
+    <ClCompile Include="third_party\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="third_party\imgui\imgui_impl_win32.cpp" />
+    <ClCompile Include="third_party\minhook\src\buffer.c" />
+    <ClCompile Include="third_party\minhook\src\hook.c" />
+    <ClCompile Include="third_party\minhook\src\trampoline.c" />
+    <ClCompile Include="third_party\minhook\src\hde\hde64.c" />
+    <ClCompile Include="src\lua\lua_api.cpp" />
+    <ClCompile Include="third_party\lua\*.c" />
+    <!-- Vesta bridge and aim page: also C++23 since they include vesta headers -->
+    <ClCompile Include="src\vesta\vesta_bridge.cpp" />
+    <ClCompile Include="src\vesta\aim_page.cpp" />
+  </ItemGroup>
+  <!-- Lua 5.4.7 (lua.org), built as C++ so its errors are C++ exceptions (the API's C++ objects are destroyed when a script errors). -->
+  <ItemGroup>
+    <ClCompile Update="third_party\lua\*.c">
+      <CompileAs>CompileAsCpp</CompileAs>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <ConformanceMode>false</ConformanceMode>
+      <ObjectFileName>$(IntDir)lua\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Update="src\lua\lua_api.cpp">
+      <AdditionalIncludeDirectories>$(ProjectDir)third_party\lua;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <!-- Vesta bridge and aim page: also C++23 since they include vesta headers -->
+    <ClCompile Update="src\vesta\*.cpp">
+      <LanguageStandard>stdcpp23</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir)third_party\vesta\src;$(ProjectDir)third_party\vesta;$(ProjectDir)third_party\vesta\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ConformanceMode>false</ConformanceMode>
+    </ClCompile>
+  </ItemGroup>
+  <!-- The inventory changer's game-facing code is Lootline's, copied with its own layout: it includes by short relative names and
+       uses short global names (M, I, H, schema(...)), so it gets its own include roots and stays away from the rest of the project. -->
+  <ItemGroup>
+    <ClCompile Update="src\inventory\**\*.cpp">
+      <AdditionalIncludeDirectories>$(ProjectDir)src\inventory\ll;$(ProjectDir)src\inventory\ll\chadware2;$(ProjectDir)third_party\json;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ConformanceMode>false</ConformanceMode>
+    </ClCompile>
+    <!-- same file name as src\sdk\schema.cpp: its own object file -->
+    <ClCompile Update="src\inventory\ll\chadware2\utils\schema\schema.cpp">
+      <ObjectFileName>$(IntDir)ll_schema.obj</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\sdk\signatures.inc" />
+    <None Include="src\sdk\offsets_generated.hpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

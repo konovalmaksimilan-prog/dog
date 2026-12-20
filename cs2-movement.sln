@@ -1,0 +1,25 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "cs2-movement", "cs2-movement.vcxproj", "{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+		UC|x64 = UC|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}.Debug|x64.ActiveCfg = Debug|x64
+		{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}.Debug|x64.Build.0 = Debug|x64
+		{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}.Release|x64.ActiveCfg = Release|x64
+		{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}.Release|x64.Build.0 = Release|x64
+		{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}.UC|x64.ActiveCfg = UC|x64
+		{6C0E2E55-7A53-4B1D-9E62-5B7B2A1F7C11}.UC|x64.Build.0 = UC|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
