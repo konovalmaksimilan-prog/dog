@@ -51,7 +51,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <ExceptionHandling>Async</ExceptionHandling>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_WINDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third_party\imgui;$(ProjectDir)third_party\minhook\include;$(ProjectDir)third_party\vesta\src;$(ProjectDir)third_party\vesta;$(ProjectDir)third_party\vesta\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third_party\imgui;$(ProjectDir)third_party\minhook\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <!-- static CRT: the DLL runs inside the game process and must not depend on a redistributable being present -->
       <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebug</RuntimeLibrary>
       <RuntimeLibrary Condition="'$(Configuration)'=='Release' Or '$(Configuration)'=='UC'">MultiThreaded</RuntimeLibrary>
@@ -104,72 +104,21 @@
     <ClCompile Include="src\core\watchdog.cpp" />
     <ClCompile Include="src\core\memory.cpp" />
     <ClCompile Include="src\core\hooks.cpp" />
-    <ClCompile Include="src\sdk\entities.cpp" />
     <ClCompile Include="src\sdk\game.cpp" />
     <ClCompile Include="src\sdk\schema.cpp" />
     <ClCompile Include="src\sdk\cvars.cpp" />
-    <ClCompile Include="src\sdk\game_events.cpp" />
     <ClCompile Include="src\sdk\subtick.cpp" />
     <ClCompile Include="src\features\state.cpp" />
     <ClCompile Include="src\features\movement.cpp" />
-    <ClCompile Include="src\features\jump_styles.cpp" />
-    <ClCompile Include="src\features\quickstop.cpp" />
-    <ClCompile Include="src\features\moonwalk.cpp" />
-    <ClCompile Include="src\features\aim.cpp" />
-    <ClCompile Include="src\features\legitbot.cpp" />
-    <ClCompile Include="src\features\graph.cpp" />
-    <ClCompile Include="src\features\edge.cpp" />
-    <ClCompile Include="src\features\jumpbug.cpp" />
     <ClCompile Include="src\features\bhop.cpp" />
-    <ClCompile Include="src\features\autostrafe.cpp" />
-    <ClCompile Include="src\features\edgebug.cpp" />
-    <ClCompile Include="src\features\strafe_one.cpp" />
-    <ClCompile Include="src\features\hitfx.cpp" />
-    <ClCompile Include="src\features\fastladder.cpp" />
-    <ClCompile Include="src\features\pixelsurf.cpp" />
-    <ClCompile Include="src\features\pixelfinder.cpp" />
-    <ClCompile Include="src\features\blockbot.cpp" />
-    <ClCompile Include="src\features\nades.cpp" />
-    <ClCompile Include="src\esp\esp.cpp" />
-    <ClCompile Include="src\esp\esp_draw.cpp" />
-    <ClCompile Include="src\esp\chams.cpp" />
-    <ClCompile Include="src\esp\glow.cpp" />
-    <ClCompile Include="src\ui\hitlog.cpp" />
-    <ClCompile Include="src\visuals\model_changer.cpp" />
-    <ClCompile Include="src\preview\preview.cpp" />
-    <ClCompile Include="src\ui\chat.cpp" />
-    <ClCompile Include="src\ui\namechanger.cpp" />
-    <ClCompile Include="src\ui\autoaccept.cpp" />
     <ClCompile Include="src\features\cmd_hook.cpp" />
     <ClCompile Include="src\ui\overlay.cpp" />
     <ClCompile Include="src\ui\menu.cpp" />
     <ClCompile Include="src\ui\skin.cpp" />
-    <ClCompile Include="src\ui\hud.cpp" />
-    <ClCompile Include="src\ui\indicators.cpp" />
     <ClCompile Include="src\ui\dx11_backend.cpp" />
     <ClCompile Include="src\ui\inventory_page.cpp" />
-    <ClCompile Include="src\ui\world_page.cpp" />
-    <ClCompile Include="src\ui\visuals_page.cpp" />
     <ClCompile Include="src\ui\icons.cpp" />
-    <ClCompile Include="src\ui\watermark.cpp" />
-    <ClCompile Include="src\ui\media.cpp" />
-    <ClCompile Include="src\ui\discord.cpp" />
-    <ClCompile Include="src\ui\buddy.cpp" />
     <ClCompile Include="src\ui\clipboard.cpp" />
-    <ClCompile Include="src\ui\radio.cpp" />
-    <ClCompile Include="src\ui\spectators.cpp" />
-    <ClCompile Include="src\ui\intel.cpp" />
-    <ClCompile Include="src\ui\radio_button.cpp" />
-    <ClCompile Include="src\features\spectate.cpp" />
-    <ClCompile Include="src\features\spectate_resolve.cpp" />
-    <ClCompile Include="src\visuals\visuals.cpp" />
-    <ClCompile Include="src\visuals\removals.cpp" />
-    <ClCompile Include="src\visuals\scaleform.cpp" />
-    <ClCompile Include="src\visuals\weapon_models.cpp" />
-    <ClCompile Include="src\ui\clantag.cpp" />
-    <ClCompile Include="src\visuals\resolve.cpp" />
-    <ClCompile Include="src\visuals\skybox.cpp" />
-    <ClCompile Include="src\visuals\weather.cpp" />
     <ClCompile Include="src\inventory\inventory.cpp" />
     <ClCompile Include="src\inventory\inventory_hooks.cpp" />
     <ClCompile Include="src\inventory\pro_presets.cpp" />
@@ -198,38 +147,12 @@
     <ClCompile Include="third_party\minhook\src\hook.c" />
     <ClCompile Include="third_party\minhook\src\trampoline.c" />
     <ClCompile Include="third_party\minhook\src\hde\hde64.c" />
-    <ClCompile Include="src\lua\lua_api.cpp" />
-    <ClCompile Include="third_party\lua\*.c" />
-    <!-- Vesta bridge and aim page: also C++23 since they include vesta headers -->
-    <ClCompile Include="src\vesta\vesta_bridge.cpp" />
-    <ClCompile Include="src\vesta\aim_page.cpp" />
   </ItemGroup>
-  <!-- Lua 5.4.7 (lua.org), built as C++ so its errors are C++ exceptions (the API's C++ objects are destroyed when a script errors). -->
-  <ItemGroup>
-    <ClCompile Update="third_party\lua\*.c">
-      <CompileAs>CompileAsCpp</CompileAs>
-      <WarningLevel>TurnOffAllWarnings</WarningLevel>
-      <ConformanceMode>false</ConformanceMode>
-      <ObjectFileName>$(IntDir)lua\</ObjectFileName>
-    </ClCompile>
-    <ClCompile Update="src\lua\lua_api.cpp">
-      <AdditionalIncludeDirectories>$(ProjectDir)third_party\lua;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <!-- Vesta bridge and aim page: also C++23 since they include vesta headers -->
-    <ClCompile Update="src\vesta\*.cpp">
-      <LanguageStandard>stdcpp23</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)third_party\vesta\src;$(ProjectDir)third_party\vesta;$(ProjectDir)third_party\vesta\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <ConformanceMode>false</ConformanceMode>
-    </ClCompile>
-  </ItemGroup>
-  <!-- The inventory changer's game-facing code is Lootline's, copied with its own layout: it includes by short relative names and
-       uses short global names (M, I, H, schema(...)), so it gets its own include roots and stays away from the rest of the project. -->
   <ItemGroup>
     <ClCompile Update="src\inventory\**\*.cpp">
       <AdditionalIncludeDirectories>$(ProjectDir)src\inventory\ll;$(ProjectDir)src\inventory\ll\chadware2;$(ProjectDir)third_party\json;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <ConformanceMode>false</ConformanceMode>
     </ClCompile>
-    <!-- same file name as src\sdk\schema.cpp: its own object file -->
     <ClCompile Update="src\inventory\ll\chadware2\utils\schema\schema.cpp">
       <ObjectFileName>$(IntDir)ll_schema.obj</ObjectFileName>
     </ClCompile>

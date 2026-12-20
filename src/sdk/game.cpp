@@ -135,23 +135,6 @@ bool call_crc(uintptr_t fn, void* input, void* cmd) {
     }
 }
 
-bool call_set_view(uintptr_t fn, void* input, const Vec3* angles) {
-    __try {
-        reinterpret_cast<void (*)(void*, int, const Vec3*)>(fn)(input, 0, angles);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
-uintptr_t call_get_view(uintptr_t fn, void* input) {
-    __try {
-        return reinterpret_cast<uintptr_t (*)(void*, int)>(fn)(input, 0);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return 0;
-    }
-}
-
 bool call_filter_init(uintptr_t fn, void* filter, void* entity, uint64_t mask, int group) {
     __try {
         reinterpret_cast<void (*)(void*, void*, uint64_t, int)>(fn)(filter, entity, mask, group);
@@ -164,24 +147,6 @@ bool call_filter_init(uintptr_t fn, void* filter, void* entity, uint64_t mask, i
 bool call_trace_hull(uintptr_t fn, void* ctx, void* result, const Vec3* start, const Vec3* end, const void* bbox, void* filter) {
     __try {
         reinterpret_cast<void (*)(void*, void*, const Vec3*, const Vec3*, const void*, void*)>(fn)(ctx, result, start, end, bbox, filter);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
-bool call_filter_shot(uintptr_t fn, void* filter, uintptr_t skip, uint64_t mask, uint8_t layer, int type) {
-    __try {
-        reinterpret_cast<void (*)(void*, uintptr_t, uint64_t, uint8_t, int)>(fn)(filter, skip, mask, layer, type);
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
-bool call_trace_shape(uintptr_t fn, void* manager, void* ray, const Vec3* start, const Vec3* end, void* filter, void* result) {
-    __try {
-        reinterpret_cast<bool (*)(void*, void*, const Vec3*, const Vec3*, void*, void*)>(fn)(manager, ray, start, end, filter, result);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
@@ -258,35 +223,6 @@ int tick_count() {
     return globals ? mem::read_or<int>(globals + 0x44, -1) : -1;
 }
 
-float cur_time() {
-    const uintptr_t pp = addr(Sig::GlobalVars);
-    const uintptr_t globals = pp ? mem::read_or<uintptr_t>(pp) : 0;
-    if (!globals)
-        return -1.f;
-    const int tick = mem::read_or<int>(globals + 0x44, -1);
-    const float t = mem::read_or<float>(globals + 0x30, -1.f);
-    const float by_tick = tick >= 0 ? static_cast<float>(tick) / 64.f : -1.f;
-    if (std::isfinite(t) && t >= 0.f && (by_tick < 0.f || std::fabs(t - by_tick) < 2.f))
-        return t;
-    return by_tick;
-}
-
-bool view_angles(Vec3& out) {
-    const uintptr_t fn = addr(Sig::GetViewAngles), input = addr(Sig::CSGOInput);
-    if (!fn || !input)
-        return false;
-    const uintptr_t at = call_get_view(fn, reinterpret_cast<void*>(input));
-    return at && mem::read(at, out) && out.finite() && std::fabs(out.x) <= 90.f && std::fabs(out.y) <= 360.f;
-}
-
-bool set_view_angles(void* input, const Vec3& angles) {
-    const uintptr_t fn = addr(Sig::SetViewAngles);
-    if (!fn || !input || !std::isfinite(angles.x) || !std::isfinite(angles.y))
-        return false;
-    const Vec3 a{sdk::clampf(angles.x, -89.f, 89.f), sdk::normalize_yaw(angles.y), 0.f};
-    return call_set_view(fn, input, &a);
-}
-
 bool trace_available() { return ok(Sig::TraceHull) && ok(Sig::TraceFilterInit); }
 
 bool trace_hull(uintptr_t pawn, uintptr_t ms, const Vec3& start, const Vec3& end, const Vec3& mins, const Vec3& maxs, TraceOut& out) {
@@ -333,33 +269,6 @@ bool trace_hull(uintptr_t pawn, uintptr_t ms, const Vec3& start, const Vec3& end
             return false;
     }
     return true;
-}
-
-bool shot_trace_available() { return ok(Sig::TraceShape) && ok(Sig::TraceFilterShot) && ok(Sig::GameTraceManager); }
-
-bool trace_shot(uintptr_t skip, const Vec3& start, const Vec3& end, TraceOut& out) {
-    if (!shot_trace_available())
-        return false;
-    void* const manager = reinterpret_cast<void*>(mem::read_or<uintptr_t>(addr(Sig::GameTraceManager)));
-    if (!manager)
-        return false;
-    // the filter (layer 4, type 7) and a line (Ray_t 0x30 bytes, type 0), as the reference builds them; the result is a CGameTrace
-    alignas(16) uint8_t filter[0x80] = {};
-    alignas(16) uint8_t ray[0x30] = {};
-    alignas(16) uint8_t result[0x400] = {};
-    const Vec3 s = start, e = end;
-    if (!call_filter_shot(addr(Sig::TraceFilterShot), filter, skip, 0x1C3003ull, 4, 7))
-        return false;
-    if (!call_trace_shape(addr(Sig::TraceShape), manager, ray, &s, &e, filter, result))
-        return false;
-    memcpy(&out.hit_entity, result + 0x08, sizeof(uintptr_t));
-    memcpy(&out.end_pos, result + 0x84, sizeof(Vec3));
-    memcpy(&out.normal, result + 0x90, sizeof(Vec3));
-    memcpy(&out.hit_pos, result + 0x9C, sizeof(Vec3));
-    memcpy(&out.fraction, result + 0xAC, sizeof(float));
-    out.all_solid = false;
-    out.started = true;
-    return std::isfinite(out.fraction) && out.fraction >= -0.01f && out.fraction <= 1.01f;
 }
 
 } // namespace game
