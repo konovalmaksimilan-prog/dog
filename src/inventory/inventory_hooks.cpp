@@ -13,8 +13,6 @@
 #include "../core/hooks.hpp"
 #include "../core/log.hpp"
 #include "../core/watchdog.hpp"
-#include "../visuals/weapon_models.hpp"
-#include "../visuals/model_changer.hpp"
 
 #include <Windows.h>
 
@@ -126,10 +124,6 @@ bool skin_post_guarded(int stage) {
             SkinChanger::ProcessPendingKeychains();
             const bool in_game = I::EngineClient && I::EngineClient->connected() && I::EngineClient->in_game();
             g_ctx->local_pawn = in_game ? I::GetLocalPawn() : nullptr;
-            if (in_game)
-                models::frame(); // the custom player model (visuals tab)
-            if (in_game)
-                weapon_models::frame(); // the custom weapon models (visuals tab)
         }
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
