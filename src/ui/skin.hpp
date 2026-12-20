@@ -25,6 +25,7 @@ struct Fonts {
     ImFont* big = nullptr;     // 26 px Tahoma Bold (speed readout)
     ImFont* verdana = nullptr;      // 32 px Verdana, drawn at any size (the velocity and the indicators)
     ImFont* verdana_bold = nullptr; // 32 px Verdana Bold
+    ImFont* weapon_icons = nullptr; // skin.cpp still loads the icon font; nothing in the menu draws it
 };
 Fonts& fonts(); // at their own size: the HUD (it never scales)
 
