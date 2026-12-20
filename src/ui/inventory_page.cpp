@@ -2,7 +2,6 @@
 
 #include "../config.hpp"
 #include "../inventory/inventory.hpp"
-#include "../visuals/weapon_models.hpp"
 #include "icons.hpp"
 #include "layout.hpp"
 #include "skin.hpp"
@@ -205,7 +204,7 @@ const ImU32 kAmber = IM_COL32(230, 200, 110, 255);
 const ImU32 kRed = IM_COL32(255, 130, 80, 255);
 
 // ---- sub pages -----------------------------------------------------------------------------------------------------------------
-enum Sub { kSubItems = 0, kSubAdd, kSubPros, kSubStickers, kSubModels };
+enum Sub { kSubItems = 0, kSubAdd, kSubPros, kSubStickers };
 
 struct Draft {
     int kind = 0; // 0 gun, 1 knife, 2 gloves, 3 agent, 4 music kit
@@ -768,151 +767,6 @@ void page_stickers(const inv::Status& st) {
 
 } // namespace
 
-// ---- custom weapon models (visuals/weapon_models.hpp) ------------------------------------------------------------------------------
-// Left: the switch, then the weapons that have models (the buy menu's order, with their picture), the one in hand marked, each with
-// the model it wears. Right: that weapon's models, searchable, "default" first: a click puts one on (and switches the models on).
-struct WeaponRows {
-    std::vector<std::string> keys, labels, tags, current, icons;
-} g_wm_rows;
-std::vector<const weapon_models::Model*> g_wm_models;
-std::vector<std::string> g_wm_subs; // the dim line under each model: its knife kind, its pack, view / world
-std::string g_wm_on;                // the path kept for the weapon picked on the left
-
-void fill_wm_weapon(int i, void*, ListRow& out) {
-    const size_t k = static_cast<size_t>(i);
-    out.text = g_wm_rows.labels[k].c_str();
-    out.tag = g_wm_rows.tags[k].c_str();
-    if (!g_wm_rows.current[k].empty()) {
-        out.sub = g_wm_rows.current[k].c_str();
-        out.color = kGreen;
-    }
-    set_picture(out, g_wm_rows.icons[k]);
-}
-
-void fill_wm_model(int i, void*, ListRow& out) {
-    if (i == 0) {
-        out.text = "default";
-        if (g_wm_on.empty()) {
-            out.color = kGreen;
-            out.tag = "on";
-        }
-        return;
-    }
-    const size_t k = static_cast<size_t>(i - 1);
-    const weapon_models::Model& m = *g_wm_models[k];
-    out.text = m.skin.c_str();
-    if (!g_wm_subs[k].empty())
-        out.sub = g_wm_subs[k].c_str();
-    if (m.path == g_wm_on) {
-        out.color = kGreen;
-        out.tag = "on";
-    }
-}
-
-std::string wm_sub(const weapon_models::Model& m, bool gun) {
-    std::string s = gun ? lower(m.gun) : std::string();
-    for (const std::string* part : {&m.kind, &m.pack, &m.variant})
-        if (!part->empty())
-            s += (s.empty() ? "" : "   ") + lower(*part);
-    return s;
-}
-
-void page_models() {
-    auto& S = cfg::get();
-    const std::vector<weapon_models::Model>& all = weapon_models::list();
-    const std::vector<std::string> keys = weapon_models::weapons();
-    const std::string held = weapon_models::held_key();
-
-    // the rows, rebuilt each frame (a few dozen)
-    g_wm_rows = WeaponRows{};
-    for (const std::string& k : keys) {
-        int n = 0;
-        for (const weapon_models::Model& m : all)
-            n += m.key == k ? 1 : 0;
-        const std::string on = weapon_models::model_for(k);
-        std::string skin;
-        for (const weapon_models::Model& m : all)
-            if (!on.empty() && m.path == on)
-                skin = m.skin;
-        g_wm_rows.keys.push_back(k);
-        g_wm_rows.labels.push_back(weapon_models::label_of(k));
-        g_wm_rows.tags.push_back(!k.empty() && k == held ? "in hand" : std::to_string(n));
-        g_wm_rows.current.push_back(skin);
-        g_wm_rows.icons.push_back(weapon_models::icon_of(k));
-    }
-
-    // the weapon picked, kept by its keyword (the rows move while the models are being read; "-" none yet: the first); it follows the
-    // weapon in hand
-    static std::string sel_key = "-";
-    static std::string last_held = "-";
-    if (held != last_held) {
-        last_held = held;
-        if (!held.empty() && std::find(keys.begin(), keys.end(), held) != keys.end())
-            sel_key = held;
-    }
-    int sel = 0;
-    for (size_t i = 0; i < keys.size(); ++i)
-        if (keys[i] == sel_key)
-            sel = static_cast<int>(i);
-    const float wL = 250.f, wR = kFull - wL - kColGap;
-
-    group_begin("weapons", kMargin, kTop, wL);
-    if (checkbox("Weapon models", &S.weapon_models) && S.weapon_models)
-        weapon_models::rescan();
-    list("wm weapons", std::fmax(remaining_height(), 40.f), static_cast<int>(keys.size()), &sel, fill_wm_weapon, nullptr, nullptr, kPictureRow);
-    const std::string key = keys.empty() ? std::string() : keys[static_cast<size_t>(std::clamp(sel, 0, static_cast<int>(keys.size()) - 1))];
-    sel_key = key;
-    group_end();
-
-    static char title[64];
-    std::snprintf(title, sizeof(title), "%s models", keys.empty() ? "weapon" : weapon_models::label_of(key).c_str());
-    group_begin(title, kMargin + wL + kColGap, kTop, wR);
-    {
-        Dim off(!S.weapon_models);
-        static char filter[48] = "";
-        static std::string filter_for;
-        if (filter_for != key) { // another weapon: its whole list
-            filter_for = key;
-            filter[0] = 0;
-        }
-        checkbox("All models", &S.weapon_models_all);
-        text_input("search", filter, sizeof(filter));
-        const std::vector<std::string> words = tokens_of(filter);
-        g_wm_models.clear();
-        g_wm_subs.clear();
-        for (const weapon_models::Model& m : all) {
-            if (m.key != key && !S.weapon_models_all)
-                continue;
-            const std::string hay = lower(m.skin + " " + m.name + " " + m.gun + " " + m.kind + " " + m.pack);
-            bool every = true;
-            for (const std::string& w : words)
-                every = every && hay.find(w) != std::string::npos;
-            if (!every)
-                continue;
-            g_wm_models.push_back(&m);
-            g_wm_subs.push_back(wm_sub(m, m.key != key));
-        }
-        g_wm_on = weapon_models::model_for(key);
-        int pick = g_wm_on.empty() ? 0 : -1;
-        for (size_t i = 0; i < g_wm_models.size(); ++i)
-            if (g_wm_models[i]->path == g_wm_on)
-                pick = static_cast<int>(i) + 1;
-        const int before = pick;
-        const float lh = std::fmax(remaining_height() - 24.f, 40.f);
-        list("wm models", lh, static_cast<int>(g_wm_models.size()) + 1, &pick, fill_wm_model, nullptr, nullptr, kPictureRow);
-        if (pick != before && pick >= 0 && !keys.empty()) {
-            const std::string path = pick > 0 ? g_wm_models[static_cast<size_t>(pick - 1)]->path : std::string();
-            weapon_models::set_model_for(key, path);
-            if (!path.empty())
-                S.weapon_models = true;
-        }
-        static const char* rescan[] = {"Rescan the folders"};
-        if (button_row(rescan, 1) == 0)
-            weapon_models::rescan();
-    }
-    group_end();
-}
-
 int g_inv_sub = kSubItems; // the page shown
 
 void preview_select_inventory_page(int page) { g_inv_sub = page; }
@@ -920,14 +774,13 @@ void preview_select_inventory_page(int page) { g_inv_sub = page; }
 void page_inventory() {
     const inv::Status st = inv::status();
     int& sub = g_inv_sub;
-    static const char* names[] = {"items", "add", "pros", "stickers", "models"};
-    sub_tabs(names, 5, &sub, kMargin, content_top() - 2.f, kFull);
+    static const char* names[] = {"items", "add", "pros", "stickers"};
+    sub_tabs(names, 4, &sub, kMargin, content_top() - 2.f, kFull);
 
     switch (sub) {
     case kSubAdd: page_add(st); break;
     case kSubPros: page_pros(st); break;
     case kSubStickers: page_stickers(st); break;
-    case kSubModels: page_models(); break;
     default: page_items(st); break;
     }
 }
